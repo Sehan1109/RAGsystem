@@ -128,6 +128,9 @@ class VectorDatabase:
 
     def search(self, query_embedding, top_k=3):
 
+        if self.collection.count() == 0:
+            return {"documents": [], "metadatas": [], "distances": []}
+
         results = self.collection.query(
             query_embeddings=[query_embedding],
             n_results=min(
@@ -138,3 +141,10 @@ class VectorDatabase:
         )
 
         return results
+
+    def list_sources(self):
+        metadatas = self.collection.get(include=["metadatas"])["metadatas"]
+        return sorted({m["source"] for m in metadatas if m and "source" in m})
+
+    def delete_source(self, source):
+        self.collection.delete(where={"source": source})
