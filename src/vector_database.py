@@ -1,86 +1,140 @@
 
-# import chromadb
+# # import chromadb
 
-# # Step 1: Create a persistent database
+# # # Step 1: Create a persistent database
+# # client = chromadb.PersistentClient(
+# #     path="./vector_db"
+# # )
+
+# # # Step 2: Create or access a collection
+# # collection = client.get_or_create_collection(
+# #     name="university_lectures"
+# # )
+
+# # # Step 3: Check collection information
+# # print("Collection created successfully!")
+
+# # print("Collection name:", collection.name)
+
+# # print("Number of stored documents:", collection.count())
+
+
+# import chromadb
+# from sentence_transformers import SentenceTransformer
+
+# # Step 1: Load embedding model
+# model = SentenceTransformer("all-MiniLM-L6-v2")
+
+# # Step 2: Create ChromaDB client
 # client = chromadb.PersistentClient(
 #     path="./vector_db"
 # )
 
-# # Step 2: Create or access a collection
+# # Step 3: Create collection
 # collection = client.get_or_create_collection(
 #     name="university_lectures"
 # )
 
-# # Step 3: Check collection information
-# print("Collection created successfully!")
+# # Step 4: Prepare text chunks
+# documents = [
+#     "Machine learning allows computers to learn from data.",
+#     "Deep learning uses neural networks.",
+#     "Python is a popular programming language.",
+#     "Artificial intelligence enables machines to perform intelligent tasks."
+# ]
 
-# print("Collection name:", collection.name)
+# # Step 5: Generate embeddings
+# embeddings = model.encode(documents).tolist()
 
-# print("Number of stored documents:", collection.count())
+# # Step 6: Store documents and embeddings
+# collection.upsert(
+#     ids=["chunk_1", "chunk_2", "chunk_3", "chunk_4"],
+#     documents=documents,
+#     embeddings=embeddings
+# )
+
+# # Step 7: Display database information
+# print("Documents stored successfully!")
+
+# print("Total documents:", collection.count())
+
+
+# # Step 8: Prepare user question
+# question = "How can computers learn from information?"
+
+# # Step 9: Generate question embedding
+# question_embedding = model.encode(question).tolist()
+
+# # Step 10: Search vector database
+# results = collection.query(
+#     query_embeddings=[question_embedding],
+#     n_results=2
+# )
+
+# # Step 11: Display search results
+# print("\n========== SEARCH RESULTS ==========")
+
+# for i, document in enumerate(results["documents"][0]):
+
+#     print(f"\nResult {i + 1}")
+
+#     print("Document:", document)
+
+#     print(
+#         "Distance:",
+#         results["distances"][0][i]
+#     )
+
 
 
 import chromadb
-from sentence_transformers import SentenceTransformer
-
-# Step 1: Load embedding model
-model = SentenceTransformer("all-MiniLM-L6-v2")
-
-# Step 2: Create ChromaDB client
-client = chromadb.PersistentClient(
-    path="./vector_db"
-)
-
-# Step 3: Create collection
-collection = client.get_or_create_collection(
-    name="university_lectures"
-)
-
-# Step 4: Prepare text chunks
-documents = [
-    "Machine learning allows computers to learn from data.",
-    "Deep learning uses neural networks.",
-    "Python is a popular programming language.",
-    "Artificial intelligence enables machines to perform intelligent tasks."
-]
-
-# Step 5: Generate embeddings
-embeddings = model.encode(documents).tolist()
-
-# Step 6: Store documents and embeddings
-collection.upsert(
-    ids=["chunk_1", "chunk_2", "chunk_3", "chunk_4"],
-    documents=documents,
-    embeddings=embeddings
-)
-
-# Step 7: Display database information
-print("Documents stored successfully!")
-
-print("Total documents:", collection.count())
 
 
-# Step 8: Prepare user question
-question = "How can computers learn from information?"
+class VectorDatabase:
 
-# Step 9: Generate question embedding
-question_embedding = model.encode(question).tolist()
+    def __init__(self):
 
-# Step 10: Search vector database
-results = collection.query(
-    query_embeddings=[question_embedding],
-    n_results=2
-)
+        self.client = chromadb.PersistentClient(
+            path="./vector_db"
+        )
 
-# Step 11: Display search results
-print("\n========== SEARCH RESULTS ==========")
+        self.collection = (
+            self.client.get_or_create_collection(
+                name="lecture_documents_v1",
+                metadata={"hnsw:space": "cosine"}
+            )
+        )
 
-for i, document in enumerate(results["documents"][0]):
+    def add_chunks(self, chunks, embeddings):
 
-    print(f"\nResult {i + 1}")
+        ids = [chunk["id"] for chunk in chunks]
 
-    print("Document:", document)
+        documents = [
+            chunk["text"] for chunk in chunks
+        ]
 
-    print(
-        "Distance:",
-        results["distances"][0][i]
-    )
+        metadatas = [
+            chunk["metadata"] for chunk in chunks
+        ]
+
+        self.collection.upsert(
+            ids=ids,
+            documents=documents,
+            embeddings=embeddings,
+            metadatas=metadatas
+        )
+
+        print(f"Stored {len(chunks)} chunks!")
+
+    def search(self, query_embedding, top_k=3):
+
+        results = self.collection.query(
+            query_embeddings=[query_embedding],
+            n_results=min(
+                top_k,
+                self.collection.count()
+            ),
+            include=["documents", "metadatas", "distances"]
+        )
+
+        return results
