@@ -33,11 +33,16 @@ class RAGEngine:
         self.db.add_chunks(chunks, embeddings)
         return len(chunks)
 
-    def ask(self, question, model, top_k):
-        hits = self.retriever.retrieve(question, top_k)
+    def ask(self, question, model, top_k, history=None):
+        previous = [
+            m.get("text", "") for m in (history or [])
+            if m.get("role") == "user" and m.get("text") != question
+        ]
+        search = f"{previous[-1]} {question}" if previous else question
+        hits = self.retriever.retrieve(search, top_k)
         context = "\n\n".join(
             f"[{h['metadata']['source']}, page {h['metadata']['page']}]\n{h['text']}"
             for h in hits
         )
         llm = LocalLLM(model or os.getenv("OLLAMA_MODEL", "llama3.2:1b"))
-        return llm.generate_answer(question, context), hits
+        return llm.generate_answer(question, context), hits, search
