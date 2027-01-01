@@ -24,7 +24,7 @@ class ChatRequest(BaseModel):
 
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse(url="/doc")
+    return RedirectResponse(url="/docs")
 
 @app.get("/documents")
 def list_documents():

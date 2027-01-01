@@ -5,3 +5,6 @@ __pycache__/
 vector_db/
 documents/
 uploads/
+node_modules/
+backend/users.json
+backend/.secret
